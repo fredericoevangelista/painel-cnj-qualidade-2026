@@ -1,0 +1,6 @@
+{
+  "name": "Painel CNJ de Qualidade 2026",
+  "description": "Painel de acompanhamento e monitoramento dos resultados dos requisitos para o Prêmio CNJ de Qualidade 2026 com base nos indicadores de desempenho dos tribunais.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
