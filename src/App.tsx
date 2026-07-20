@@ -22,71 +22,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'ranking' | 'plano_acao' | 'governanca' | 'produtividade' | 'transparencia' | 'tecnologia' | 'simulador'>('ranking');
   const [simulatedScore, setSimulatedScore] = useState<number>(2172);
 
-  // Initialize and persist requirements in state
+  // Initialize requirements in state purely from baseline and fallback (No localStorage as per source-of-truth guidelines)
   const [requirements, setRequirements] = useState<RequisitoPlanoAcao[]>(() => {
-    const saved = localStorage.getItem('tjrr_requirements_2026');
-    
-    const isUnitName = (name: string) => {
-      const normalized = name.toLowerCase();
-      return (
-        normalized.includes('sgp') ||
-        normalized.includes('stic') ||
-        normalized.includes('corregedoria') ||
-        normalized.includes('cgj') ||
-        normalized.includes('gmf') ||
-        normalized.includes('cejusc') ||
-        normalized.includes('npj') ||
-        normalized.includes('secretaria') ||
-        normalized.includes('presidência') ||
-        normalized.includes('coordenadoria') ||
-        normalized.includes('nupemec') ||
-        normalized.includes('comissão') ||
-        normalized.includes('tribunal') ||
-        normalized.includes('assessoria') ||
-        normalized.includes('ascom') ||
-        normalized.includes('ouvidoria') ||
-        normalized.includes('ejurr') ||
-        normalized.includes('setor') ||
-        normalized.includes('unidade') ||
-        normalized.includes('a definir') ||
-        normalized === ''
-      );
-    };
-
-    if (saved) {
-      try {
-        const parsed: RequisitoPlanoAcao[] = JSON.parse(saved);
-        // Migrate unit names to person names from baseline
-        return parsed.map((savedReq) => {
-          const match = baselineRequirements.find((b) => b.id === savedReq.id);
-          if (match) {
-            if (isUnitName(savedReq.responsavel) && match.responsavelDefault && match.responsavelDefault !== 'A definir') {
-              return {
-                ...savedReq,
-                responsavel: match.responsavelDefault,
-                name: match.name,
-                description: match.description,
-                maxPoints: match.maxPoints,
-                alineas: match.alineas,
-                envioDocumento: match.envioDocumento
-              };
-            }
-            return {
-              ...savedReq,
-              name: match.name,
-              description: match.description,
-              maxPoints: match.maxPoints,
-              alineas: match.alineas,
-              envioDocumento: match.envioDocumento
-            };
-          }
-          return savedReq;
-        });
-      } catch (e) {
-        console.error('Error loading saved requirements', e);
-      }
-    }
-    // Fallback mapping from baselineRequirements merged with Google Drive fallback scores for TJRR
     return baselineRequirements.map((r) => {
       const driveReq = fallbackDriveRequirements.find(dr => dr.id === r.id);
       const score = driveReq && driveReq.scores['TJRR'] !== undefined ? driveReq.scores['TJRR'] : (r.defaultPoints || 0);
@@ -99,20 +36,8 @@ export default function App() {
     });
   });
 
-  // Save requirements state to localStorage on every change
-  React.useEffect(() => {
-    localStorage.setItem('tjrr_requirements_2026', JSON.stringify(requirements));
-  }, [requirements]);
-
-  // State for customized scores of OTHER tribunals
-  const [customTribunalScores, setCustomTribunalScores] = useState<Record<string, number>>(() => {
-    const saved = localStorage.getItem('cnj_custom_tribunal_scores_2026');
-    return saved ? JSON.parse(saved) : {};
-  });
-
-  React.useEffect(() => {
-    localStorage.setItem('cnj_custom_tribunal_scores_2026', JSON.stringify(customTribunalScores));
-  }, [customTribunalScores]);
+  // State for customized scores of OTHER tribunals (in-memory simulation only, no localStorage)
+  const [customTribunalScores, setCustomTribunalScores] = useState<Record<string, number>>({});
 
   // State for dynamic Google Drive fetched data
   const [liveDriveData, setLiveDriveData] = useState<{
@@ -156,7 +81,7 @@ export default function App() {
         }
       })
       .catch(err => {
-        console.warn('Usando dados estáticos de backup do Google Drive:', err.message);
+        console.error('Erro ao atualizar dados do Google Drive:', err);
       })
       .finally(() => {
         if (showLoader) {
@@ -195,15 +120,8 @@ export default function App() {
     }
   }, [liveDriveData.requirements]);
 
-  // State for customized requirement scores of OTHER tribunals
-  const [customTribunalRequirements, setCustomTribunalRequirements] = useState<Record<string, Record<string, number>>>(() => {
-    const saved = localStorage.getItem('cnj_custom_tribunal_requirements_2026');
-    return saved ? JSON.parse(saved) : {};
-  });
-
-  React.useEffect(() => {
-    localStorage.setItem('cnj_custom_tribunal_requirements_2026', JSON.stringify(customTribunalRequirements));
-  }, [customTribunalRequirements]);
+  // State for customized requirement scores of OTHER tribunals (in-memory simulation only, no localStorage)
+  const [customTribunalRequirements, setCustomTribunalRequirements] = useState<Record<string, Record<string, number>>>({});
 
   // Scaled tribunals data using the 2400 point scale
   const scaledTribunals = React.useMemo(() => {
